@@ -1,0 +1,52 @@
+// Configuration Cloudflare Workers — Sparta Chicken
+// database_id : identifiant réel de la base D1 sparta-chicken-db créée dans le compte Cloudflare.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sparta-chicken-platform",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+
+  // Fichiers statiques (site public, admin, cuisine, livreur). Les routes /api/* passent par le Worker.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "sparta-chicken-db",
+      "database_id": "e28e858b-da09-4e8f-bd6c-b236cb3d7861",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "sparta-chicken-media" }
+  ],
+
+  "queues": {
+    "producers": [{ "binding": "JOBS", "queue": "sparta-chicken-jobs" }],
+    "consumers": [{ "queue": "sparta-chicken-jobs", "max_batch_size": 10, "max_retries": 5 }]
+  },
+
+  // Chaque minute : libération des commandes programmées, rappels, relances de notifications.
+  // Chaque jour 07:05 UTC : anniversaires fidélité, purge des sessions expirées.
+  "triggers": { "crons": ["* * * * *", "5 7 * * *"] },
+
+  // Variables fixes. Les autres (PUBLIC_BASE_URL, STRIPE_PUBLISHABLE_KEY, EMAIL_FROM,
+  // TURNSTILE_SITE_KEY, TWILIO_FROM) se règlent dans Cloudflare › Paramètres › Variables et secrets :
+  // keep_vars évite qu'un déploiement les efface.
+  "keep_vars": true,
+  "vars": {
+    "APP_ENV": "production",
+    "STORE_TIMEZONE": "America/Montreal"
+  }
+  // Secrets (jamais dans ce fichier, voir ENVIRONMENT.md) :
+  // SETUP_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, RESEND_API_KEY,
+  // TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, GOOGLE_MAPS_API_KEY, TURNSTILE_SECRET_KEY, AI_API_KEY
+}
