@@ -1,0 +1,55 @@
+// Configuration Cloudflare Workers — Sparta Chicken
+// IMPORTANT : aucun identifiant n'est inventé ici. Remplacez REMPLACER_PAR_ID_D1
+// par l'identifiant réel affiché par `npx wrangler d1 create sparta-chicken-db`
+// (voir INSTALLATION.md). `npm run deploy` refuse de déployer tant que ce n'est pas fait.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sparta-chicken-platform",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+
+  // Fichiers statiques (site public, admin, cuisine, livreur). Les routes /api/* passent par le Worker.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "sparta-chicken-db",
+      "database_id": "REMPLACER_PAR_ID_D1",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "sparta-chicken-media" }
+  ],
+
+  "queues": {
+    "producers": [{ "binding": "JOBS", "queue": "sparta-chicken-jobs" }],
+    "consumers": [{ "queue": "sparta-chicken-jobs", "max_batch_size": 10, "max_retries": 5 }]
+  },
+
+  // Chaque minute : libération des commandes programmées, rappels, relances de notifications.
+  // Chaque jour 07:05 UTC : anniversaires fidélité, purge des sessions expirées.
+  "triggers": { "crons": ["* * * * *", "5 7 * * *"] },
+
+  "vars": {
+    "APP_ENV": "production",
+    "PUBLIC_BASE_URL": "",
+    "STORE_TIMEZONE": "America/Montreal",
+    "TURNSTILE_SITE_KEY": "",
+    "STRIPE_PUBLISHABLE_KEY": "",
+    "EMAIL_FROM": "",
+    "TWILIO_FROM": ""
+  }
+  // Secrets (jamais dans ce fichier, voir ENVIRONMENT.md) :
+  // SETUP_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, RESEND_API_KEY,
+  // TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, GOOGLE_MAPS_API_KEY, TURNSTILE_SECRET_KEY, AI_API_KEY
+}
