@@ -1,5 +1,5 @@
 // Configuration Cloudflare Workers — Sparta Chicken
-// IMPORTANT : aucun identifiant n'est inventé ici. Remplacez REMPLACER_PAR_ID_D1
+// IMPORTANT : aucun identifiant n'est inventé ici. Remplacez e28e858b-da09-4e8f-bd6c-b236cb3d7861
 // par l'identifiant réel affiché par `npx wrangler d1 create sparta-chicken-db`
 // (voir INSTALLATION.md). `npm run deploy` refuse de déployer tant que ce n'est pas fait.
 {
@@ -22,7 +22,7 @@
     {
       "binding": "DB",
       "database_name": "sparta-chicken-db",
-      "database_id": "REMPLACER_PAR_ID_D1",
+      "database_id": "e28e858b-da09-4e8f-bd6c-b236cb3d7861",
       "migrations_dir": "migrations"
     }
   ],
