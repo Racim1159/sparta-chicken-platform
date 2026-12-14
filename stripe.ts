@@ -43,7 +43,7 @@ export async function createPaymentForOrder(env: Env, orderId: string): Promise<
   const pi = await stripeRequest<PaymentIntent>(env, "POST", "/payment_intents", {
     amount: o.total_cents, currency: "cad", "automatic_payment_methods[enabled]": "true",
     receipt_email: o.customer_email, description: `Sparta Chicken — commande n° ${o.number}`,
-    "metadata[order_id]": o.id, "metadata[order_number]": o.number,
+    "metadata[order_id]": o.id, "metadata[order_number]": o.number, "metadata[platform]": "sparta-chicken",
   }, `pi_${o.id}_${o.total_cents}`);
   const now = Date.now();
   await run(env.DB,
@@ -79,7 +79,13 @@ export async function handleStripeEvent(env: Env, event: StripeEvent): Promise<v
     const now = Date.now();
     if (event.type === "payment_intent.succeeded") {
       const pay = await first<{ id: string; order_id: string; amount_cents: number }>(env.DB, "SELECT id, order_id, amount_cents FROM payments WHERE provider_ref = ?", obj.id);
-      if (!pay) throw new Error(`Paiement inconnu ${obj.id}`);
+      if (!pay) {
+        // Compte Stripe partagé avec un autre site : ses paiements arrivent aussi ici et sont ignorés.
+        // Un paiement marqué comme le nôtre mais introuvable est une vraie anomalie : Stripe le renverra.
+        if (obj.metadata?.platform === "sparta-chicken") throw new Error(`Paiement inconnu ${obj.id}`);
+        await run(env.DB, "UPDATE webhook_events SET processed_at = ?, error = ? WHERE id = ?", Date.now(), "Paiement d'un autre site : ignoré", event.id);
+        return;
+      }
       if (obj.amount_received !== pay.amount_cents || obj.currency !== "cad") throw new Error(`Montant incohérent pour ${obj.id}`);
       let fee: number | null = null;
       if (obj.latest_charge) {

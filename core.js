@@ -142,7 +142,7 @@ export function emptyState(title, text = "", action = "") {
 }
 export function stars(n) {
   const r = Math.round(n || 0);
-  return `<span aria-label="${r}/5" class="gold-text">${"★".repeat(r)}</span><span class="muted">${"★".repeat(5 - r)}</span>`;
+  return `<span aria-label="${r}/5" class="stars-on">${"★".repeat(r)}</span><span class="stars-off">${"★".repeat(5 - r)}</span>`;
 }
 
 /* ------------------------------------------------------------------ Routeur */

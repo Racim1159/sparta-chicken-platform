@@ -47,6 +47,20 @@ describe("installation du propriétaire", () => {
     const again = await c.post("/api/setup/owner", { setupToken: "test-setup-token-0123456789", ...OWNER, email: "autre@sparta.test" });
     expect(again.status).toBe(409);
   });
+
+  it("récupère l'accès du propriétaire avec le jeton, et seulement avec lui", async () => {
+    const owner = await setupOwner();
+    const c = new Client();
+    const bad = await c.post("/api/setup/recover", { setupToken: "mauvais", email: "nouveau@sparta.test", password: "NouveauProprio2026" });
+    expect(bad.status).toBe(403);
+    const ok = await c.post("/api/setup/recover", { setupToken: "test-setup-token-0123456789", email: "nouveau@sparta.test", password: "NouveauProprio2026" });
+    expect(ok.status).toBe(200);
+    // L'ancienne session est fermée, l'ancien mot de passe ne marche plus, le nouveau oui.
+    expect((await owner.get("/api/auth/me")).json.user).toBeFalsy();
+    expect((await new Client().post("/api/auth/login", { email: OWNER.email, password: OWNER.password })).status).toBe(401);
+    const fresh = await login(new Client(), "nouveau@sparta.test", "NouveauProprio2026");
+    expect((await fresh.get("/api/auth/me")).json.user.role).toBe("owner");
+  });
 });
 
 describe("compte client", () => {

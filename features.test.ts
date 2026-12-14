@@ -52,6 +52,7 @@ describe("paiement Stripe", () => {
     expect(placed.status).toBe(201);
     expect(placed.json.payment.clientSecret).toBe("pi_123_secret_abc");
     expect(new URLSearchParams(calls[0]!.body).get("amount")).toBe(String(1795 + 90 + 179));
+    expect(new URLSearchParams(calls[0]!.body).get("metadata[platform]")).toBe("sparta-chicken");
     expect(calls[0]!.headers.get("Idempotency-Key")).toBeTruthy();
     const orderId = placed.json.order.id;
 
@@ -62,6 +63,11 @@ describe("paiement Stripe", () => {
     // Webhook mal signé : refusé.
     const forged = await exports_default().fetch(`${BASE}/api/webhooks/stripe`, { method: "POST", body: "{}", headers: { "Stripe-Signature": "t=1,v1=faux" } });
     expect(forged.status).toBe(400);
+
+    // Paiement d'un autre site sur le même compte Stripe : accepté (200) mais sans aucun effet.
+    const foreign = { id: "evt_autre", type: "payment_intent.succeeded", data: { object: { id: "pi_autre_site", amount_received: 5000, currency: "cad", metadata: {} } } };
+    expect((await signedWebhook(foreign)).status).toBe(200);
+    expect((await owner.get("/api/kitchen/board")).json.orders).toHaveLength(0);
 
     const event = { id: "evt_1", type: "payment_intent.succeeded", data: { object: { id: "pi_123", amount_received: 2064, currency: "cad", latest_charge: "ch_1" } } };
     expect((await signedWebhook(event)).status).toBe(200);

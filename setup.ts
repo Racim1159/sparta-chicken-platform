@@ -43,4 +43,32 @@ export const setupRoutes = new Hono<AppEnv>()
     ]);
     await audit(c.env.DB, { actorId: id, action: "setup.owner_created", entity: "user", entityId: id, ip });
     return c.json({ ok: true, userId: id }, 201);
+  })
+  /**
+   * Récupération de l'accès du propriétaire (courriel ou mot de passe perdu).
+   * Protégée par le même secret SETUP_TOKEN, que seul le titulaire du compte Cloudflare peut définir.
+   * Remplace le courriel et le mot de passe du propriétaire, puis ferme toutes ses sessions ouvertes.
+   */
+  .post("/recover", async (c) => {
+    const ip = clientIp(c.req.raw);
+    await rateLimit(c.env.DB, `setup-recover:${ip}`, 5, 3600);
+    if (!c.env.SETUP_TOKEN) throw unavailable("setup_disabled", "SETUP_TOKEN n'est pas configuré (voir INSTALLATION.md).");
+    const body = z.object({ setupToken: z.string(), email: v.email, password: z.string() }).parse(await c.req.json());
+    if (!timingSafeEqual(body.setupToken, c.env.SETUP_TOKEN)) throw forbidden("Jeton d'installation invalide.");
+    const owner = await first<{ user_id: string }>(c.env.DB, "SELECT user_id FROM staff WHERE role_id = 'owner' ORDER BY created_at LIMIT 1");
+    if (!owner) throw conflict("no_owner", "Aucun compte propriétaire n'existe encore : utilisez la création.");
+    const problem = passwordProblems(body.password);
+    if (problem) throw badRequest("weak_password", problem);
+    if (await first(c.env.DB, "SELECT id FROM users WHERE email = ? AND id <> ?", body.email, owner.user_id)) {
+      throw conflict("email_taken", "Ce courriel est déjà utilisé par un autre compte.");
+    }
+    const now = Date.now();
+    await c.env.DB.batch([
+      c.env.DB.prepare("UPDATE users SET email = ?, password_hash = ?, status = 'active', updated_at = ? WHERE id = ?")
+        .bind(body.email, await hashPassword(body.password), now, owner.user_id),
+      c.env.DB.prepare("UPDATE staff SET active = 1 WHERE user_id = ?").bind(owner.user_id),
+      c.env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(owner.user_id),
+    ]);
+    await audit(c.env.DB, { actorId: owner.user_id, action: "setup.owner_recovered", entity: "user", entityId: owner.user_id, ip });
+    return c.json({ ok: true });
   });

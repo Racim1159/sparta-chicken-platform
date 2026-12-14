@@ -1,20 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" role="img" aria-label="Sparta Chicken">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#a8841f"/><stop offset=".3" stop-color="#f1d27a"/><stop offset=".5" stop-color="#d4af37"/><stop offset=".65" stop-color="#fff1bf"/><stop offset="1" stop-color="#b8912a"/>
-    </linearGradient>
-    <linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ec1c3d"/><stop offset="1" stop-color="#5b0e1c"/></linearGradient>
-    <linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8d9097"/><stop offset=".4" stop-color="#eef0f4"/><stop offset="1" stop-color="#9a9da5"/></linearGradient>
-  </defs>
   <!-- Écu -->
-  <path d="M100 6 186 36v62c0 56-38 98-86 116C52 196 14 154 14 98V36Z" fill="#0d0d10" stroke="url(#g)" stroke-width="6"/>
-  <path d="M100 22 172 47v51c0 46-31 82-72 98-41-16-72-52-72-98V47Z" fill="url(#r)" opacity=".92"/>
+  <path d="M100 6 186 36v62c0 56-38 98-86 116C52 196 14 154 14 98V36Z" fill="#17120f"/>
+  <path d="M100 22 172 47v51c0 46-31 82-72 98-41-16-72-52-72-98V47Z" fill="#7a2533"/>
   <!-- Crête du casque -->
-  <path d="M58 70c6-30 30-46 58-44 20 2 34 12 40 26-14-8-30-10-44-6 12 2 22 8 28 16-16-6-34-6-50 2-12 2-22 4-32 6Z" fill="url(#g)"/>
+  <path d="M58 70c6-30 30-46 58-44 20 2 34 12 40 26-14-8-30-10-44-6 12 2 22 8 28 16-16-6-34-6-50 2-12 2-22 4-32 6Z" fill="#d6b26f" stroke="#17120f" stroke-width="4" stroke-linejoin="round"/>
   <!-- Casque -->
-  <path d="M60 84c0-14 18-22 40-22s40 8 40 22v28c0 10-4 18-10 24v24c-8 6-18 9-30 9s-22-3-30-9v-24c-6-6-10-14-10-24Z" fill="url(#s)"/>
-  <path d="M84 96h32v14l-8 8v34h-16v-34l-8-8Z" fill="#0d0d10"/>
-  <path d="M70 96h10v22l-10 10Zm60 0h-10v22l10 10Z" fill="#0d0d10" opacity=".85"/>
+  <path d="M60 84c0-14 18-22 40-22s40 8 40 22v28c0 10-4 18-10 24v24c-8 6-18 9-30 9s-22-3-30-9v-24c-6-6-10-14-10-24Z" fill="#d3d7dc" stroke="#17120f" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M84 96h32v14l-8 8v34h-16v-34l-8-8Z" fill="#17120f"/>
+  <path d="M70 96h10v22l-10 10Zm60 0h-10v22l10 10Z" fill="#17120f"/>
   <!-- Touche verte : halal -->
-  <circle cx="100" cy="188" r="7" fill="#1fa25a" stroke="url(#g)" stroke-width="2"/>
+  <circle cx="100" cy="188" r="8" fill="#1e7f4e" stroke="#f6ebd6" stroke-width="3"/>
 </svg>

@@ -5,6 +5,7 @@ import {
 } from "./core.js";
 import { addItems, addLine, cartLines, clearCart, openCart, syncAfterLogin, toApiItems, cartCount } from "./cart.js";
 import { enhance } from "./fx.js";
+import { DRUMSTICK, MEANDER, STEAM, TILE_ICONS, illustrationFor, ring } from "./illus.js";
 
 /* ------------------------------------------------------------------ Données partagées */
 export async function getMenu(force = false) {
@@ -20,6 +21,13 @@ const ICON = {
 const halalBadge = () => `<span class="halal">${ICON.halal}Halal</span>`;
 const isSoldOut = (p) => p.stockStatus === "sold_out" || p.stockStatus === "out_of_stock";
 
+/** Sans photo : illustration dessinée choisie selon la catégorie, sur une couleur propre au plat. */
+const toneOf = (id = "") => [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7) % 6;
+function noPhoto(p) {
+  const cat = state.menu?.categories?.find((c) => c.id === p.categoryId);
+  const hint = `${cat ? `${cat.slug} ${cat.name_fr} ${cat.name_en}` : ""} ${p.name_fr || ""} ${p.name_en || ""}`;
+  return `<div class="no-photo">${illustrationFor(hint)}<span class="initial" aria-hidden="true">${esc((loc(p, "name") || "S").trim().charAt(0))}</span></div>`;
+}
 function productCard(p, best = false) {
   const img = mediaUrl(p.imageKey);
   const tags = [
@@ -30,7 +38,7 @@ function productCard(p, best = false) {
     isSoldOut(p) ? `<span class="tag red">${esc(t("menu.soldOut"))}</span>` : "",
   ].join("");
   return `<article class="card glow product-card reveal" data-product="${esc(p.slug)}" tabindex="0" aria-label="${esc(loc(p, "name"))}">
-    <div class="media">${img ? `<img src="${img}" alt="${esc(loc(p, "name"))}" loading="lazy" decoding="async">` : `<div class="no-photo"><img src="/assets/logo.svg" alt=""></div>`}<div class="tags">${tags}</div></div>
+    <div class="media ${img ? "" : `tone-${toneOf(p.id)}`}">${img ? `<img src="${img}" alt="${esc(loc(p, "name"))}" loading="lazy" decoding="async">` : noPhoto(p)}<div class="tags">${tags}</div></div>
     <div class="body">
       <div class="row between"><h3>${esc(loc(p, "name"))}</h3>${p.isHalal ? halalBadge() : ""}</div>
       <p class="desc">${esc(loc(p, "description"))}</p>
@@ -64,39 +72,78 @@ route("/", async (app) => {
   const b = s.branding || {};
   const openTxt = !s.hoursConfigured ? t("status.hoursSoon") : s.open?.restaurant || s.open?.pickup || s.open?.delivery ? t("status.open") : t("status.closed");
   const openCls = !s.hoursConfigured ? "info" : s.open?.restaurant || s.open?.pickup || s.open?.delivery ? "ok" : "err";
+  const hasMedia = !!(b.heroVideoKey || b.heroPosterKey);
+
+  // Bandeaux défilants : uniquement des informations réelles et activées.
+  const words = [t("mq.halal"), t("mq.crispy"), t("mq.fresh"), ...(s.delivery.enabled ? [t("mq.delivery")] : []), t("mq.pickup"),
+    ...(s.ordering.scheduledEnabled ? [t("mq.schedule")] : []), t("mq.city")];
+  const marquee = (cls, list) => `<div class="marquee ${cls}" aria-hidden="true"><div class="track">${[...list, ...list, ...list, ...list].map((w) => `<span>${esc(w)}</span>`).join("")}</div></div>`;
+
+  // Tuiles d'options : seulement ce que le restaurant a réellement activé.
+  const tile = (href, ico, title, text, cls = "") => `<a class="tile reveal ${cls}" href="${href}"><span class="ico">${TILE_ICONS[ico]}</span><h3>${esc(title)}</h3><p>${esc(text)}</p><span class="go">${esc(t("tile.go"))} ${TILE_ICONS.arrow}</span></a>`;
+  const tiles = [
+    tile("/menu", "order", t("tile.order"), t("tile.orderT"), "feature"),
+    s.delivery.enabled ? tile("/commander", "delivery", t("tile.delivery"), t("tile.deliveryT", { fee: money(s.delivery.feeCents) }), "c-red") : "",
+    tile("/commander", "pickup", t("tile.pickup"), t("tile.pickupT")),
+    s.ordering.scheduledEnabled ? tile("/commander?planifier=1", "schedule", t("tile.schedule"), t("tile.scheduleT"), "c-ink") : "",
+    s.reservations.enabled ? tile("/reservation", "table", t("tile.table"), t("tile.tableT"), "c-red") : "",
+    tile("/evenements", "group", t("tile.group"), t("tile.groupT")),
+    s.loyaltyEnabled ? tile("/fidelite", "rewards", t("tile.rewards"), t("tile.rewardsT"), "c-ink") : "",
+    tile("/compte/commandes", "track", t("tile.track"), t("tile.trackT"), "c-green"),
+    tile("/menu", "nutrition", t("tile.nutrition"), t("tile.nutritionT")),
+    tile("/commander", "card", t("tile.pay"), t("tile.payT"), "c-red"),
+    tile("/avis", "reviews", t("tile.reviews"), t("tile.reviewsT"), "c-green"),
+  ].join("");
+
   app.innerHTML = `
-  <section class="hero">
+  <section class="hero ${hasMedia ? "has-media" : ""}">
     ${b.heroVideoKey ? `<video autoplay muted loop playsinline preload="metadata" ${b.heroPosterKey ? `poster="${mediaUrl(b.heroPosterKey)}"` : ""} aria-hidden="true"><source src="${mediaUrl(b.heroVideoKey)}"></video>`
       : b.heroPosterKey ? `<img class="poster" src="${mediaUrl(b.heroPosterKey)}" alt="" fetchpriority="high">` : ""}
-    <div class="container"><div class="hero-content">
-      <img class="hero-logo" src="${b.logoKey ? mediaUrl(b.logoKey) : "/assets/logo.svg"}" alt="${esc(s.identity?.name || "Sparta Chicken")}">
-      <div class="eyebrow">${esc(t("hero.eyebrow"))}</div>
-      <h1><span class="gold-text">${esc(t("hero.title"))}</span></h1>
-      <p class="lead">${esc(t("hero.lead"))}</p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="/menu">${esc(t("hero.order"))}</a>
-        ${s.ordering.scheduledEnabled ? `<a class="btn btn-gold" href="/commander?planifier=1">${esc(t("hero.schedule"))}</a>` : ""}
-        ${s.reservations.enabled ? `<a class="btn btn-ghost" href="/reservation">${esc(t("hero.reserve"))}</a>` : ""}
+    <div class="container hero-grid">
+      <div class="hero-content">
+        <div class="eyebrow">${esc(t("hero.eyebrow"))}</div>
+        <h1 class="mega" aria-label="Sparta Chicken"><span class="l1">Sparta</span><span class="l2">Chicken<span class="fill" aria-hidden="true">Chicken</span></span></h1>
+        <p class="hero-tagline">${esc(t("hero.title"))}</p>
+        <p class="lead">${esc(t("hero.lead"))}</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-xl" href="/menu">${esc(t("hero.order"))} ${TILE_ICONS.arrow}</a>
+          ${s.ordering.scheduledEnabled ? `<a class="btn btn-gold btn-xl" href="/commander?planifier=1">${esc(t("hero.schedule"))}</a>` : ""}
+          ${s.reservations.enabled ? `<a class="btn btn-xl" href="/reservation">${esc(t("hero.reserve"))}</a>` : ""}
+        </div>
+        <div class="hero-meta"><span class="status ${openCls}">${esc(openTxt)}</span>${halalBadge()}
+          ${s.delivery.enabled ? `<span class="pill">${TILE_ICONS.delivery}${esc(t("co.delivery"))} · ${money(s.delivery.feeCents)}</span>` : ""}</div>
       </div>
-      <div class="hero-meta"><span class="status ${openCls}">${esc(openTxt)}</span>${halalBadge()}
-        ${s.delivery.enabled ? `<span>${esc(t("co.delivery"))} · ${s.delivery.radiusKm} km · ${money(s.delivery.feeCents)}</span>` : ""}</div>
-    </div></div>
-  </section>
-  <section class="section container">
-    <div class="row between reveal"><div><div class="eyebrow">Sparta</div><h2>${esc(t("home.signature"))}</h2><p class="muted">${esc(t("home.signatureLead"))}</p></div>
-      <a class="btn btn-ghost" href="/menu">${esc(t("home.seeMenu"))}</a></div>
-    <div id="signature">${skeleton(3)}</div>
-  </section>
-  <section class="section container" id="best-wrap" hidden><h2 class="reveal">${esc(t("home.bestSellers"))}</h2><div id="best"></div></section>
-  <section class="section container">
-    <h2 class="reveal" style="text-align:center">${esc(t("home.how"))}</h2>
-    <div class="grid cols-4" style="margin-top:30px">
-      ${[["1", "home.how1", "home.how1t"], ["2", "home.how2", "home.how2t"], ["3", "home.how3", "home.how3t"]].map(([n, a, b2]) => `
-        <div class="card glow reveal"><div class="display gold-text" style="font-size:2.4rem">${n}</div><h3>${esc(t(a))}</h3><p class="muted">${esc(t(b2))}</p></div>`).join("")}
-      <div class="card glow reveal" style="border-color:rgba(31,162,90,.4)"><div style="color:var(--green);width:46px">${ICON.halal}</div><h3>${esc(t("home.halal"))}</h3><p class="muted">${esc(t("home.halalT"))}</p></div>
+      ${hasMedia ? "" : `<div class="hero-art" aria-hidden="true">${ring(`Sparta Chicken ✦ ${t("mq.city")} ✦ ${t("mq.halal")} ✦ ${t("mq.crispy")} ✦ `)}<div class="glow"></div><div class="disc"></div>
+        ${b.logoKey ? `<img class="hero-logo-img" src="${mediaUrl(b.logoKey)}" alt="">` : `<div class="illus">${STEAM}${DRUMSTICK}</div>`}
+        <div class="sticker halal-s">${esc(t("home.halal"))}</div>
+        <div class="sticker fresh-s"><span>${esc(t("home.stickerTop"))}<small>${esc(t("home.stickerSub"))}</small></span></div></div>`}
     </div>
   </section>
-  <section class="section container"><h2 class="reveal">${esc(t("home.reviews"))}</h2><div id="home-reviews"></div></section>`;
+  ${MEANDER}<div class="marquees">${marquee("", words)}${marquee("alt", [...words].reverse())}</div>
+  <section class="section container">
+    <div class="section-head reveal"><div><div class="eyebrow">${esc(t("nav.menu"))}</div><h2><span class="script">${esc(t("home.sigKicker"))}</span>${esc(t("home.signature"))}</h2></div>
+      <a class="btn" href="/menu">${esc(t("home.seeMenu"))} ${TILE_ICONS.arrow}</a></div>
+    <div id="signature">${skeleton(3)}</div>
+  </section>
+  <section class="section container" id="best-wrap" hidden><div class="section-head reveal"><h2>${esc(t("home.bestSellers"))}</h2></div><div id="best"></div></section>
+  <section class="section container">
+    <div class="section-head reveal"><h2><span class="script">${esc(t("home.howKicker"))}</span>${esc(t("home.how"))}</h2></div>
+    <div class="steps">
+      ${[["1", "home.how1", "home.how1t"], ["2", "home.how2", "home.how2t"], ["3", "home.how3", "home.how3t"]].map(([n, a, b2]) => `
+        <div class="card step reveal"><div class="big-num">${n}</div><h3>${esc(t(a))}</h3><p>${esc(t(b2))}</p></div>`).join("")}
+    </div>
+  </section>
+  ${MEANDER}
+  <section class="section container">
+    <div class="section-head reveal"><h2><span class="script">${esc(t("home.optKicker"))}</span>${esc(t("home.optTitle"))}</h2></div>
+    <div class="tiles">${tiles}</div>
+  </section>
+  <section class="section container"><div class="section-head reveal"><h2>${esc(t("home.reviews"))}</h2></div><div id="home-reviews"></div></section>
+  <section class="container reveal">
+    <div class="cta-band"><h2><span class="script">${esc(t("home.ctaKicker"))}</span>${esc(t("home.ctaTitle"))}</h2>
+      <div class="actions"><a class="btn btn-gold btn-xl" href="/menu">${esc(t("hero.order"))} ${TILE_ICONS.arrow}</a>
+        ${s.ordering.scheduledEnabled ? `<a class="btn btn-xl" href="/commander?planifier=1">${esc(t("hero.schedule"))}</a>` : ""}</div></div>
+  </section>`;
 
   const [menu, reviews] = await Promise.all([getMenu().catch(() => null), api("/api/reviews").catch(() => null)]);
   const sig = $("#signature");
@@ -115,7 +162,7 @@ route("/", async (app) => {
   }
   $("#home-reviews").innerHTML = reviews?.reviews?.length
     ? `<p class="muted">${esc(t("rev.average", { avg: reviews.average, n: reviews.count }))}</p><div class="grid cols-3">${reviews.reviews.slice(0, 3).map(reviewCard).join("")}</div>`
-    : `<p class="muted">${esc(t("home.reviewsEmpty"))}</p>`;
+    : `<div class="empty"><p>${esc(t("home.reviewsEmpty"))}</p></div>`;
   enhance(app);
 });
 
@@ -173,7 +220,7 @@ route("/produit/:slug", async (app, { slug }) => {
     <a href="/menu" class="small">← ${esc(t("nav.menu"))}</a>
     <div class="grid cols-2" style="margin-top:18px;align-items:start">
       <div class="card" style="padding:0;position:sticky;top:calc(var(--header-h) + 16px)">
-        <div class="product-card"><div class="media" style="aspect-ratio:1">${img ? `<img src="${img}" alt="${esc(loc(p, "name"))}">` : `<div class="no-photo"><img src="/assets/logo.svg" alt=""></div>`}</div></div>
+        <div class="card product-card" style="cursor:default"><div class="media ${img ? "" : `tone-${toneOf(p.id)}`}" style="aspect-ratio:1;border-bottom:0">${img ? `<img src="${img}" alt="${esc(loc(p, "name"))}">` : noPhoto(p)}</div></div>
       </div>
       <div>
         <div class="row between"><h1 style="font-size:clamp(1.8rem,4vw,2.8rem);margin:0">${esc(loc(p, "name"))}</h1>
@@ -522,7 +569,7 @@ async function trackingPage(app, loader, { token = null } = {}) {
             }).join("")}</ol>`}
           ${o.promisedAt && !dead ? `<p class="small">${esc(t("co.promised", { when: dateTime(o.promisedAt, { weekday: "short", hour: "2-digit", minute: "2-digit" }) }))}</p>` : ""}
           ${d.driver ? `<p>${esc(t("track.driver", { name: d.driver.name || "" }))}</p>` : ""}
-          ${d.driverLocation ? `<p class="small">${esc(t("track.location", { time: timeOnly(d.driverLocation.at) }))} · <a href="https://www.openstreetmap.org/?mlat=${d.driverLocation.lat}&mlon=${d.driverLocation.lng}#map=16/${d.driverLocation.lat}/${d.driverLocation.lng}" target="_blank" rel="noopener">${esc(t("track.viewMap"))}</a></p>` : ""}
+          ${d.driverLocation ? `<p class="small">${esc(t("track.location", { time: timeOnly(d.driverLocation.at) }))} · ${esc(t("track.viewMap"))} :</p>${mapButtons(`${d.driverLocation.lat},${d.driverLocation.lng}`, true)}` : ""}
         </div>
         <div class="card"><h3>${esc(t("track.items"))}</h3>
           ${d.items.map((i) => `<div class="row between small" style="padding:6px 0;border-bottom:1px solid var(--line-soft)"><span>${i.quantity} × ${esc(i.name)}${i.options.length ? `<br><span class="muted">${i.options.map(esc).join(", ")}</span>` : ""}</span><span>${money(i.lineTotalCents)}</span></div>`).join("")}
@@ -836,12 +883,18 @@ export function hoursTable() {
   const list = h.some((x) => x.service === "restaurant") ? h.filter((x) => x.service === "restaurant") : h.filter((x) => x.service === "pickup");
   return `<table>${[1, 2, 3, 4, 5, 6, 0].map((d) => { const hs = list.filter((x) => x.weekday === d); return `<tr><td>${esc(t(`day.${d}`))}</td><td style="text-align:end">${hs.length ? hs.map((x) => `${x.opens}–${x.closes}`).join(", ") : esc(t("day.closed"))}</td></tr>`; }).join("")}</table>`;
 }
+/** Boutons Google Maps et Apple Plans (liens publics, aucune clé). `q` est « lat,lng » ou une adresse déjà encodée. */
+function mapButtons(q, pin = false) {
+  const g = pin ? `https://www.google.com/maps/search/?api=1&query=${q}` : `https://www.google.com/maps/dir/?api=1&destination=${q}`;
+  const a = pin ? `https://maps.apple.com/?q=${q}` : `https://maps.apple.com/?daddr=${q}`;
+  return `<div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn btn-sm" target="_blank" rel="noopener" href="${g}">Google Maps</a><a class="btn btn-sm" target="_blank" rel="noopener" href="${a}">Apple Plans</a></div>`;
+}
 route("/contact", async (app) => {
   const s = state.store;
   app.innerHTML = `<section class="section container" style="padding-top:30px"><h1>${esc(t("ct.title"))}</h1><div class="grid cols-2" style="align-items:start">
     <div class="stack"><div class="card"><h3>${esc(t("ct.address"))}</h3><p>${esc(s.address.line)}<br>${esc(s.address.city)}, ${esc(s.address.province)} ${esc(s.address.postalCode || "")}</p>
       ${s.identity.phone ? `<p><a href="tel:${esc(s.identity.phone)}">${esc(s.identity.phone)}</a></p>` : ""}${s.identity.email ? `<p><a href="mailto:${esc(s.identity.email)}">${esc(s.identity.email)}</a></p>` : ""}
-      <a class="btn btn-sm" target="_blank" rel="noopener" href="https://www.openstreetmap.org/search?query=${encodeURIComponent(`${s.address.line}, ${s.address.city}`)}">${esc(t("track.viewMap"))}</a></div>
+      ${mapButtons(s.address.lat != null ? `${s.address.lat},${s.address.lng}` : encodeURIComponent(`${s.address.line}, ${s.address.city}, ${s.address.province} ${s.address.postalCode || ""}`))}</div>
       <div class="card"><h3>${esc(t("ct.hours"))}</h3>${hoursTable()}</div></div>
     <form id="cf" class="card"><div class="form-grid"><div class="field"><label>${esc(t("co.name"))}</label><input name="name" required></div><div class="field"><label>${esc(t("co.email"))}</label><input name="email" type="email" required></div>
       <div class="field"><label>${esc(t("co.phone"))} (${esc(t("common.optional"))})</label><input name="phone" type="tel" data-type="opt"></div><div class="field"><label>${esc(t("ct.subject"))}</label><input name="subject" required></div></div>
@@ -876,7 +929,22 @@ route("/etat", async (app) => {
 /* ------------------------------------------------------------------ Création du compte propriétaire (une seule fois) */
 route("/installation", async (app) => {
   const st = await api("/api/setup/status");
-  if (!st.needsSetup) { app.innerHTML = `<section class="section container">${emptyState("Installation déjà terminée", "Le compte propriétaire existe. Connectez-vous.", `<a class="btn btn-primary" href="/compte">Connexion</a>`)}</section>`; return; }
+  if (!st.needsSetup) {
+    app.innerHTML = `<section class="section container" style="max-width:640px"><h1>Récupérer l'accès propriétaire</h1>
+      <p>Le compte propriétaire existe déjà. <a href="/compte">Se connecter</a> si vous avez vos identifiants.</p>
+      ${st.setupTokenConfigured ? "" : `<p class="alert err">Le secret SETUP_TOKEN n'est pas configuré dans Cloudflare. Ajoutez-le (Paramètres › Variables et secrets), puis rechargez cette page.</p>`}
+      <form id="rec" class="card"><p class="small muted">Identifiants perdus ? Entrez la valeur du secret SETUP_TOKEN enregistré dans Cloudflare, puis le courriel et le nouveau mot de passe à utiliser. Toutes les sessions ouvertes du propriétaire seront fermées.</p>
+        <div class="field"><label>Jeton d'installation (SETUP_TOKEN)</label><input name="setupToken" type="password" required></div>
+        <div class="field"><label>Courriel de connexion</label><input name="email" type="email" autocomplete="username" required></div>
+        <div class="field"><label>Nouveau mot de passe</label><input name="password" type="password" autocomplete="new-password" minlength="10" required><div class="hint">${esc(t("acc.passwordRules"))}</div></div>
+        <button class="btn btn-gold btn-block">Récupérer l'accès</button></form></section>`;
+    $("#rec").addEventListener("submit", (e) => { e.preventDefault(); const f = formData(e.target); busy(e.submitter, async () => {
+      await api("/api/setup/recover", { method: "POST", body: f });
+      await api("/api/auth/login", { method: "POST", body: { email: f.email, password: f.password } });
+      await afterLogin();
+    }); });
+    return;
+  }
   app.innerHTML = `<section class="section container" style="max-width:640px"><h1>Création du compte propriétaire</h1>
     ${st.setupTokenConfigured ? "" : `<p class="alert err">Le secret SETUP_TOKEN n'est pas configuré dans Cloudflare. Suivez INSTALLATION.md, étape « Secrets ».</p>`}
     <form id="own" class="card"><p class="small muted">Cette page ne fonctionne qu'une seule fois. Le jeton d'installation est la valeur que vous avez enregistrée comme secret SETUP_TOKEN.</p>

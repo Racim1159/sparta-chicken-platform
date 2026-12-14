@@ -140,7 +140,9 @@ route("/livreur", async (app) => {
   async function load() {
     try { data = await api("/api/driver/deliveries"); } catch (e) { fail(e); return; }
     if (data.gpsConsent) startGps(); else stopGps();
-    const mapsLink = (d) => d.lat ? `https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}` : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${d.addressLine}, ${d.city} ${d.postalCode}`)}`;
+    const dest = (d) => d.lat ? `${d.lat},${d.lng}` : encodeURIComponent(`${d.addressLine}, ${d.city} ${d.postalCode}`);
+    const mapsLink = (d) => `https://www.google.com/maps/dir/?api=1&destination=${dest(d)}`;
+    const appleLink = (d) => `https://maps.apple.com/?daddr=${dest(d)}&dirflg=d`;
     app.innerHTML = `<section class="workspace" style="max-width:760px;margin:auto">
       <div class="row between"><h1 style="margin:0">Mes livraisons</h1><button class="btn btn-sm" id="d-refresh">↻</button></div>
       <div class="card" style="margin:16px 0"><label class="check"><input type="checkbox" id="gps" ${data.gpsConsent ? "checked" : ""}>
@@ -150,7 +152,7 @@ route("/livreur", async (app) => {
         <p style="margin:8px 0"><b>${esc(d.customerName)}</b><br>${esc(d.addressLine || "")}${d.apartment ? `, app. ${esc(d.apartment)}` : ""}<br>${esc(d.city || "")} ${esc(d.postalCode || "")}</p>
         ${d.instructions ? `<p class="alert info small">${esc(d.instructions)}</p>` : ""}
         <p class="small">Prévue à ${timeOnly(d.promisedAt)} · ${d.paymentMethod === "cash_on_delivery" ? `<b style="color:var(--warn)">À encaisser : ${money(d.totalCents)}</b>${d.paymentStatus === "paid" ? " ✓ encaissé" : ""}` : "Déjà payée"}</p>
-        ${d.status !== "delivered" ? `<div class="row" style="margin:10px 0"><a class="btn btn-sm" href="tel:${esc(d.customerPhone)}">Appeler</a><a class="btn btn-sm" target="_blank" rel="noopener" href="${mapsLink(d)}">Itinéraire</a></div>
+        ${d.status !== "delivered" ? `<div class="row" style="margin:10px 0"><a class="btn btn-sm" href="tel:${esc(d.customerPhone)}">Appeler</a><a class="btn btn-sm" target="_blank" rel="noopener" href="${mapsLink(d)}">Google Maps</a><a class="btn btn-sm" target="_blank" rel="noopener" href="${appleLink(d)}">Apple Plans</a></div>
         <div class="row">${(NEXT[d.status] || []).map(([s, label, cls]) => `<button class="btn ${cls}" data-step="${s}" data-a="${d.id}" ${s === "picked_up" && !["ready", "driver_assigned"].includes(d.orderStatus) ? "disabled title='La cuisine n’a pas encore terminé'" : ""}>${label}</button>`).join("")}
           ${d.paymentMethod === "cash_on_delivery" && d.paymentStatus !== "paid" ? `<button class="btn btn-gold" data-cash="${d.id}">Argent reçu</button>` : ""}
           ${d.status !== "problem" ? `<button class="btn btn-danger btn-sm" data-problem="${d.id}">Problème</button>` : ""}</div>

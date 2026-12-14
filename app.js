@@ -18,7 +18,7 @@ function header(area) {
     ? [["/", "nav.home"], ["/menu", "nav.menu"], ["/reservation", "nav.reserve"], ["/evenements", "nav.events"], ...(s?.loyaltyEnabled ? [["/fidelite", "nav.rewards"]] : []), ["/avis", "nav.reviews"], ["/contact", "nav.contact"]]
     : [...(can("dashboard.read") ? [["/admin", "nav.admin"]] : []), ...(can("kitchen.use") || can("orders.manage") ? [["/restaurant", "nav.kitchen"]] : []), ...(can("delivery.drive") ? [["/livreur", "nav.driver"]] : []), ["/", "nav.home"]];
   $("#header").innerHTML = `<div class="container">
-    <a class="brand" href="${area === "public" ? "/" : "/admin"}" aria-label="${esc(s?.identity?.name || "Sparta Chicken")}"><img src="${logo}" alt="" width="40" height="44"><span class="word"><span class="gold-text">SPARTA</span><small>CHICKEN</small></span></a>
+    <a class="brand" href="${area === "public" ? "/" : "/admin"}" aria-label="${esc(s?.identity?.name || "Sparta Chicken")}"><img src="${logo}" alt="" width="40" height="44"><span class="word">Sparta<small>Chicken</small></span></a>
     <nav class="nav" id="nav">${links.map(([h, k]) => `<a href="${h}" class="${location.pathname === h ? "active" : ""}">${esc(t(k))}</a>`).join("")}</nav>
     <div class="header-actions">
       ${area === "public" ? `<select class="lang-select" id="lang" aria-label="Langue">${["fr", "en", "ar"].map((l) => `<option value="${l}" ${state.lang === l ? "selected" : ""}>${l === "ar" ? "ع" : l.toUpperCase()}</option>`).join("")}</select>` : ""}
@@ -44,7 +44,7 @@ function footer(area) {
   const s = state.store;
   const year = new Date().getFullYear();
   const social = Object.entries(s.identity?.social || {}).filter(([, u]) => u);
-  $("#footer").innerHTML = `<div class="container grid cols-4">
+  $("#footer").innerHTML = `<div class="foot-mega" aria-hidden="true">Sparta <span>Chicken</span></div><div class="container grid cols-4">
     <div><img src="/assets/logo.svg" alt="" width="60" style="margin-bottom:10px"><p class="muted small">${esc(t("ft.tagline"))}</p>
       <p class="small">${esc(s.address.line)}<br>${esc(s.address.city)}, ${esc(s.address.province)}</p>${s.identity?.phone ? `<a href="tel:${esc(s.identity.phone)}">${esc(s.identity.phone)}</a>` : ""}</div>
     <div><h3 class="small eyebrow">Sparta</h3><a href="/menu">${esc(t("nav.menu"))}</a><a href="/commander?planifier=1">${esc(t("hero.schedule"))}</a><a href="/reservation">${esc(t("nav.reserve"))}</a><a href="/evenements">${esc(t("nav.events"))}</a><a href="/fidelite">${esc(t("nav.rewards"))}</a><a href="/avis">${esc(t("nav.reviews"))}</a></div>

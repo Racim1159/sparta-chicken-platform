@@ -1,7 +1,5 @@
 // Configuration Cloudflare Workers — Sparta Chicken
-// IMPORTANT : aucun identifiant n'est inventé ici. Remplacez e28e858b-da09-4e8f-bd6c-b236cb3d7861
-// par l'identifiant réel affiché par `npx wrangler d1 create sparta-chicken-db`
-// (voir INSTALLATION.md). `npm run deploy` refuse de déployer tant que ce n'est pas fait.
+// database_id : identifiant réel de la base D1 sparta-chicken-db créée dans le compte Cloudflare.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "sparta-chicken-platform",
@@ -40,14 +38,13 @@
   // Chaque jour 07:05 UTC : anniversaires fidélité, purge des sessions expirées.
   "triggers": { "crons": ["* * * * *", "5 7 * * *"] },
 
+  // Variables fixes. Les autres (PUBLIC_BASE_URL, STRIPE_PUBLISHABLE_KEY, EMAIL_FROM,
+  // TURNSTILE_SITE_KEY, TWILIO_FROM) se règlent dans Cloudflare › Paramètres › Variables et secrets :
+  // keep_vars évite qu'un déploiement les efface.
+  "keep_vars": true,
   "vars": {
     "APP_ENV": "production",
-    "PUBLIC_BASE_URL": "",
-    "STORE_TIMEZONE": "America/Montreal",
-    "TURNSTILE_SITE_KEY": "",
-    "STRIPE_PUBLISHABLE_KEY": "",
-    "EMAIL_FROM": "",
-    "TWILIO_FROM": ""
+    "STORE_TIMEZONE": "America/Montreal"
   }
   // Secrets (jamais dans ce fichier, voir ENVIRONMENT.md) :
   // SETUP_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, RESEND_API_KEY,

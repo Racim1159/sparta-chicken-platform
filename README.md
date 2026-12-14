@@ -1,61 +1,53 @@
-# The Wok — Chinese Kitchen & Cocktail Bar website (making of)
+# Sparta Chicken — plateforme de restauration
 
-A one-page restaurant website for **The Wok — Chinese kitchen by the sea**: a rotating dinner table you can spin, a menu book whose pages turn as you scroll, a cocktail reel, a build-your-own-table pre-order and a one-screen booking form.
+Plateforme complète pour un restaurant de poulet halal premium à Montréal : site public, commande immédiate et programmée, livraison, réservation, cuisine, livreurs, fidélité, stocks, nutrition, finances et administration.
 
-This repo shows **how it was made**: screenshots of every section, the prompts used to design and build each part, the process, and pseudocode for the interactive pieces. The source code itself is private.
+**Technologies** : Cloudflare Workers (Hono), D1, R2, Queues, Cron Triggers, Turnstile · TypeScript · tests Vitest exécutés dans le runtime Workers (Miniflare).
 
-| | |
-|---|---|
-| **What** | Static one-page site: HTML, CSS and vanilla JavaScript (no framework, no build step) |
-| **Built with** | An AI coding agent (Claude Code) driven by short prompts and screenshots, section by section |
-| **Images** | Food flat-lays made with an image model in one chat so they share one style; venue photos from the restaurant |
-| **Video** | Three short kitchen clips (wok fire, steam station, line cooks) |
+> 👉 **Débutant ? Commencez par [GUIDE-DEMARRAGE.md](GUIDE-DEMARRAGE.md)** : ce que vous devez faire vous-même, étape par étape.
 
-**Read next:**
-- [PROMPTS.md](PROMPTS.md): the realistic prompt for every section, plus the image prompts
-- [HOW-WE-MADE.md](HOW-WE-MADE.md): the process, decisions and performance work
-- [PSEUDOCODE.md](PSEUDOCODE.md): how the interactive parts work, in plain pseudocode
+## État d'avancement
 
----
+| Phase | Contenu | État |
+|---|---|---|
+| 1 | Architecture, infrastructure, configuration Cloudflare, CI, documentation | ✅ terminé |
+| 2 | Base de données D1 (schéma complet), authentification, rôles et permissions, sécurité | ✅ terminé |
+| 3 | Site public et identité visuelle | ✅ terminé |
+| 4 | Menu, produits, nutrition | ✅ terminé |
+| 5 | Panier et commandes | ✅ terminé |
+| 6 | Commandes programmées | ✅ terminé |
+| 7 | Livraison | ✅ terminé |
+| 8 | Administration | ✅ terminé |
+| 9 | Cuisine et livreurs | ✅ terminé |
+| 10 | Stripe | ✅ terminé |
+| 11 | Réservations et avis | ✅ terminé |
+| 12 | Fidélité et marketing | ✅ terminé |
+| 13 | Finances et stocks | ✅ terminé |
+| 14 | Notifications et intégrations | ✅ terminé |
+| 15 | Sécurité, tests de bout en bout, lancement | ✅ code terminé — le lancement dépend de vos comptes (voir GUIDE-DEMARRAGE.md) |
 
-## Screenshots
+Une fonctionnalité n'est marquée terminée que lorsqu'elle est reliée à D1, validée côté serveur, protégée par les permissions et couverte par des tests.
 
-### 1. Hero: the rotating table
-A round table seen from above. The table turns to each signature dish, with its name, price and a "view the dish" button.
-![Hero rotating table](screenshots/01-hero-rotating-table.png)
+## Démarrage rapide
 
-### 2. Set your own table
-Tap dishes to place them on the table. A live "Your table" ticket adds up the total, and the order carries into the booking form as a pre-order.
-![Set your own table](screenshots/02-set-your-own-table.png)
+```bash
+npm install
+cp .dev.vars.example .dev.vars        # puis renseigner SETUP_TOKEN
+npm run db:migrate:local
+npm run dev                            # http://localhost:8787
+npm test
+```
 
-### 3. The kitchen
-A full-width kitchen video with the brand line, then combo cards (party box, roast duck feast, wok & spritz for two, sunset table for six).
-![Kitchen](screenshots/03-kitchen.png)
+## Documentation
 
-### 4. Dining at The Wok
-Expanding photo strips. Hover on a laptop, tap on a phone (on phones, scrolling also opens them one after another).
-![Dining strips](screenshots/04-dining-strips.png)
+- [ARCHITECTURE.md](ARCHITECTURE.md) — conception générale
+- [INSTALLATION.md](INSTALLATION.md) — création des ressources Cloudflare et du compte propriétaire
+- [DEPLOYMENT.md](DEPLOYMENT.md) — déploiement automatique depuis GitHub
+- [ENVIRONMENT.md](ENVIRONMENT.md) — variables et secrets
+- [DATABASE.md](DATABASE.md) — schéma, migrations, sauvegardes
+- [SECURITY.md](SECURITY.md) — mesures de sécurité
+- [TESTING.md](TESTING.md) — stratégie et exécution des tests
 
-### 5. Cocktail reel
-A pinned section. Vertical scroll moves the cocktail cards sideways, the cards wobble with the scroll speed, and a jelly ribbon of cocktail names stays with the section.
-![Cocktail reel](screenshots/05-cocktail-reel.png)
+## Interface
 
-### 6. Offers
-A promo slider: dim sum brunch feast, happy hour, and more.
-![Offers](screenshots/06-offers.png)
-
-### 7. The menu book
-"Open the book": a 3D menu whose pages turn as you scroll, with chapter chips (Cover, Dim Sum, From the Wok, Roast, Noodles & Rice, Bar & Tea, Tasting).
-![Menu book](screenshots/07-menu-book.png)
-
-### 8. Fire & Steam
-Two kitchen stations in one frame. A drag handle wipes between the fire video and the steam video.
-![Fire and steam](screenshots/08-fire-and-steam.png)
-
-### 9. Every night has a mood
-An auto-scrolling strip of bar nights. Hover or tap a card and it lifts, and its details open underneath.
-![Every night has a mood](screenshots/09-every-night-has-a-mood.png)
-
----
-
-*Restaurant name and content are the client's. Shared as a portfolio case study.*
+Fichiers statiques sans étape de compilation dans `public/` (modules JavaScript natifs) : `assets/site.js` (site public FR/EN/AR avec RTL), `assets/admin.js` (/admin), `assets/ops.js` (/restaurant et /livreur), `assets/core.js` (API, routeur, sécurité), `assets/i18n.js`, `assets/styles.css`. Polices Cinzel, Jost et Cairo auto-hébergées (licence SIL Open Font License). En-têtes de sécurité (CSP stricte) dans `public/_headers`.
